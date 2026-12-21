@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zachcraft</title>
-<meta name="claude:search" content="Zachcraft is a block-building Bible adventure game for young kids. Children tap glowing blocks to build Creation, Noah's ark, David's stones, Jonah's big fish, the Bethlehem stable and a calm sea while each story is read aloud, then collect a gem and hear a Bible verse. It looks like a pixel voxel sandbox game with bright sky, grass and dirt blocks, plus a free build mode.">
+<meta name="claude:search" content="Zachcraft is a block-building Bible adventure game for young kids. A child narrator reads each story aloud while kids tap glowing blocks to build Creation, Noah's ark, David's stones, Jonah's big fish, the Bethlehem stable and a calm sea, filling an experience bar and collecting gems and verses. An explore-and-build sandbox lets kids walk and jump, dig with a pickaxe, place blocks and torches, meet sheep and a chicken, and watch day turn to night. It looks like a pixel voxel sandbox game.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zachcraft">
@@ -84,6 +84,17 @@ header{padding:22px 0 14px}
 #hint{margin:12px 0;font:700 20px "Pixelify Sans";color:#1d3d0c}@supports (color:light-dark(#000,#fff)){#hint{color:light-dark(#1d3d0c,#c8f2a6)}}
 .nav{display:flex;justify-content:space-between;gap:12px}.nav .btn{flex:1;max-width:260px;min-height:62px;font-size:26px}
 #next.go{animation:pulse 1s infinite}
+.say.kid{width:78px;height:auto;padding:4px 2px;gap:2px;font-size:12px;font-weight:600;color:#2b1d0e}.say.kid canvas{width:58px;height:58px;image-rendering:pixelated}
+.talk p{background:light-dark(#fff,#24305c);border:3px solid var(--edge);border-radius:10px;padding:10px 14px;position:relative;flex:1}
+.talk p::before{content:"";position:absolute;left:-12px;top:18px;border:9px solid transparent;border-right-color:var(--edge);border-left:0}
+.xp{display:flex;align-items:center;gap:10px;margin-top:12px}
+.xp b{font:700 24px "Pixelify Sans",monospace;color:#8dff5a;text-shadow:2px 2px 0 #183a08,-1px -1px 0 #183a08;min-width:26px;text-align:center}
+.xpbar{flex:1;height:16px;background:#1d1a14;border:3px solid #1d1a14;border-radius:3px;position:relative;overflow:hidden}
+.xpbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(#c8ff7a,#5dbb3f 60%,#3f8f22);transition:width .45s}
+.xpbar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#1d1a14 calc(10% - 2px) 10%)}
+#toast[hidden]{display:none}#toast{position:fixed;top:14px;right:14px;z-index:8;display:flex;gap:12px;align-items:center;background:#262626;color:#fff;border:4px solid #0e0e0e;box-shadow:inset 0 0 0 3px #555;border-radius:4px;padding:10px 16px 10px 12px;max-width:calc(100vw - 28px);animation:tin .35s ease-out}
+#toast b{display:block;color:#ffe066;font:700 18px "Pixelify Sans",monospace}#toast em{font-style:normal;font-size:15px}#toast .gem{opacity:1;flex:none}
+@keyframes tin{from{transform:translateY(-120%)}}
 .fcard{background:var(--card);border:5px solid var(--edge);border-radius:6px;padding:20px;margin-top:16px;text-align:center;display:grid;gap:12px;justify-items:center}
 .fcard h3{font-size:34px}.fcard p{margin:0;font-size:20px}.fcard .gem{width:46px;height:46px;opacity:1;animation:pulse 1.2s infinite;margin:10px}
 blockquote{margin:0;padding:14px 16px;border:4px dashed #c89656;border-radius:6px;font-size:22px;font-weight:600;max-width:560px}
@@ -94,8 +105,9 @@ blockquote cite{display:block;font-size:15px;font-style:normal;font-weight:400;c
   <div class="bar"><button class="btn alt" id="homeBtn">Home</button><h2 id="ptitle"></h2><button class="btn alt" id="snd">Sound on</button></div>
   <div class="dots" id="dots"></div>
   <div class="frame"><canvas id="cv"></canvas></div>
+  <div class="xp" aria-label="Adventure progress"><b id="lvl" title="Gems found">0</b><div class="xpbar"><i id="xpf"></i></div></div>
   <div id="stage">
-    <div class="talk"><button class="say" id="hear" aria-label="Read it again"><svg viewBox="0 0 24 24" fill="#2b1d0e"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" stroke="#2b1d0e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button><p id="ptext"></p></div>
+    <div class="talk"><button class="say kid" id="hear" aria-label="Sam reads it again"><canvas id="kid" width="64" height="64"></canvas><span>Sam reads</span></button><p id="ptext"></p></div>
     <p id="hint"></p>
     <div class="nav"><button class="btn alt" id="back">Back</button><button class="btn" id="next">Next</button></div>
   </div>
@@ -103,17 +115,22 @@ blockquote cite{display:block;font-size:15px;font-style:normal;font-weight:400;c
 </section>
 
 <style>
-.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:16px}
-.pal button{display:grid;justify-items:center;gap:4px;padding:8px 4px;border:4px solid var(--edge);border-radius:4px;background:var(--card);font-size:14px;font-weight:600}
-.pal button[aria-pressed=true]{background:var(--gold);color:#2b1d0e}
-.pal canvas{width:36px;height:36px}
+.hotbar{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:4px;margin-top:12px;padding:5px;background:#3c3c3c;border:4px solid #161616;border-radius:4px}
+.hotbar button{display:grid;justify-items:center;gap:2px;padding:5px 2px;background:#8b8b8b;color:#151515;border:3px solid;border-color:#d8d8d8 #4a4a4a #4a4a4a #d8d8d8;border-radius:2px;font-size:12px;font-weight:600}
+.hotbar button[aria-pressed=true]{background:#e9e9e9;outline:4px solid #fff;outline-offset:-2px;box-shadow:0 0 0 3px #161616}
+.hotbar canvas{width:36px;height:36px;image-rendering:pixelated}
+.pad{display:flex;justify-content:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.pad .btn{min-width:88px;min-height:66px;font-size:26px;touch-action:none;-webkit-user-select:none;user-select:none}
+.pad .btn.on{transform:translateY(3px);filter:brightness(.9)}
 .btip{margin:12px 0 0;font-size:18px}
+@media(max-width:560px){#build .bar h2{display:none}#build .bar{justify-content:space-between}}
 </style>
 <section id="build" class="wrap" hidden>
-  <div class="bar"><button class="btn alt" id="homeBtn2">Home</button><h2>Build anything!</h2><button class="btn alt" id="clear">Start over</button></div>
+  <div class="bar"><button class="btn alt" id="homeBtn2">Home</button><h2>Explore</h2><button class="btn alt" id="dn">Make night</button><button class="btn alt" id="clear">Start over</button></div>
   <div class="frame"><canvas id="bcv"></canvas></div>
-  <p class="btip">Pick a block, then tap or drag on the world to build.</p>
-  <div class="pal" id="pal"></div>
+  <div class="pad"><button class="btn alt" id="kl" aria-label="Walk left">&larr;</button><button class="btn gold" id="kj" aria-label="Jump">Jump</button><button class="btn alt" id="kr" aria-label="Walk right">&rarr;</button></div>
+  <p class="btip">Hold the pickaxe on a block to dig it. Pick a block to build. Tap the sheep and chicken to say hello!</p>
+  <div class="hotbar" id="pal"></div>
 </section>
 </main>
 
@@ -121,10 +138,11 @@ blockquote cite{display:block;font-size:15px;font-style:normal;font-weight:400;c
 footer{background:#8a5a32;border-top:14px solid #5dbb3f;color:#fff6e4;padding:22px 0 30px;font-size:15px}
 footer p{margin:0 0 6px}
 </style>
+<div id="toast" hidden></div>
 <footer><div class="wrap"><p><b>Zachcraft</b>: Bible stories retold simply for little builders.</p><p>Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.</p></div></footer>
 
 <script>
-window.onerror=function(msg,src,line){var b=document.getElementById('err');if(!b){b=document.createElement('div');b.id='err';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:#fff3c4;color:#2b1d0e;border:4px solid #2b1d0e;padding:10px;font:15px/1.4 sans-serif';document.body&&document.body.appendChild(b)}b.textContent='Zachcraft hit a problem: '+msg+(line?' (line '+line+')':'')+'. Please screenshot this.'};
+window.onerror=function(msg,src,line){if(/ResizeObserver|^Script error/i.test(String(msg)))return true;var b=document.getElementById('err');if(!b){b=document.createElement('div');b.id='err';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:#fff3c4;color:#2b1d0e;border:4px solid #2b1d0e;padding:10px;font:15px/1.4 sans-serif';document.body&&document.body.appendChild(b)}b.textContent='Zachcraft hit a problem: '+msg+(line?' (line '+line+')':'')+'. Please screenshot this.'};
 </script>
 <script>
 var __defProp = Object.defineProperty;
@@ -162,7 +180,7 @@ var __spreadValues = (a, b) => {
     };
   }
   const W = 24, H = 16;
-  const BC = { G: "#5dbb3f", D: "#8a5a32", S: "#8d8d8d", L: "#2f9a3a", T: "#6b4423", P: "#c89656", B: "#6e4520", Y: "#e8d18a", U: "#ffd23f", X: "#ffe066", H: "#e2c25a", K: "#2a2220", R: "#e53935", O: "#fb8c00", E: "#fdd835", N: "#43a047", A: "#1e88e5", V: "#8e24aa", Q: "#5c7fa3", f: "#cfe0ee", C: "#ffffff", W: "#3c8cf0", Z: "#f06292", o: "#b8b8b8", F: "#ff9800" };
+  const BC = { G: "#5dbb3f", D: "#8a5a32", S: "#8d8d8d", L: "#2f9a3a", T: "#6b4423", P: "#c89656", B: "#6e4520", Y: "#e8d18a", U: "#ffd23f", X: "#ffe066", H: "#e2c25a", K: "#2a2220", R: "#e53935", O: "#fb8c00", E: "#fdd835", N: "#43a047", A: "#1e88e5", V: "#8e24aa", Q: "#5c7fa3", f: "#cfe0ee", C: "#ffffff", W: "#3c8cf0", Z: "#f06292", o: "#b8b8b8", F: "#ff9800", J: "#ffb300" };
   const SKY = { day: ["#6ec3ff", "#c4ecff"], night: ["#0b1033", "#2b3a7a"], storm: ["#39424f", "#6d7885"], dark: ["#000", "#0b0b16"] };
   const SH = {};
   const shade = (hex, a) => {
@@ -642,6 +660,7 @@ var __spreadValues = (a, b) => {
   const BEARD = PERSON.map((r, i) => i === 4 ? ".sBmmBs." : i === 5 ? "..BBBB.." : i === 6 ? ".rBBBBr." : r);
   const ANIMAL = [".....mhh", ".....mhe", "bbbbbmhh", "bbbbbbb.", "bbbbbbb.", "l.l.l.l."];
   const BIRD = ["..bb....", ".bbbbe..", "bbbbbbbk", "...bb..."];
+  const CHICK = ["..cc....", ".hhhh...", ".hehhk..", "bbbbbb..", "bbbbbb..", "..l.l..."];
   const BABY = ["...hh...", "..ssss..", "..ssss..", ".wwwwww.", "wwwwwwww", ".wwwwww."];
   function drawSprite(ctx, s, c, time) {
     if (s.hidden) return;
@@ -652,6 +671,9 @@ var __spreadValues = (a, b) => {
     } else if (s.k === "animal") {
       art = ANIMAL;
       pal = { b: s.c, h: s.hd || s.c, m: s.m || s.hd || s.c, e: "#111", l: shade(s.c, -0.45) };
+    } else if (s.k === "chick") {
+      art = CHICK;
+      pal = { b: "#fafafa", h: "#fafafa", c: "#e53935", e: "#111", k: "#ff9800", l: "#ff9800" };
     } else if (s.k === "bird") {
       art = BIRD;
       pal = { b: s.c, e: "#111", k: "#ff9800" };
@@ -728,6 +750,16 @@ var __spreadValues = (a, b) => {
       }
       return;
     }
+    if (t === "J") {
+      ctx.fillStyle = "#6b4423";
+      ctx.fillRect(X + c * 0.42, Y + c * 0.38, c * 0.16, c * 0.62);
+      const fl = 0.85 + 0.15 * Math.sin(time / 90 + x * 3);
+      ctx.fillStyle = "#ff8f00";
+      ctx.fillRect(X + c * 0.36, Y + c * (0.32 - 0.16 * fl), c * 0.28, c * 0.22 * fl + c * 0.08);
+      ctx.fillStyle = "#fff59d";
+      ctx.fillRect(X + c * 0.44, Y + c * 0.22, c * 0.12, c * 0.12);
+      return;
+    }
     if (t === "C") {
       ctx.fillStyle = "#fff";
       ctx.fillRect(X, Y, c, c);
@@ -785,16 +817,37 @@ var __spreadValues = (a, b) => {
     const c = cv._c;
     if (!c || !w) return;
     const ctx = cv.getContext("2d"), Wp = cv.width, Hp = cv.height, sk = SKY[w.sky];
+    let dayness = 1;
+    const cyc = w.tod != null;
     const gr = ctx.createLinearGradient(0, 0, 0, Hp);
-    gr.addColorStop(0, sk[0]);
-    gr.addColorStop(1, sk[1]);
+    if (cyc) {
+      const sn = Math.sin(2 * Math.PI * w.tod);
+      dayness = Math.max(0, Math.min(1, (sn + 0.2) / 0.45));
+      gr.addColorStop(0, mixc("#0b1033", "#6ec3ff", dayness));
+      gr.addColorStop(1, mixc(Math.abs(sn) < 0.3 ? "#e8875a" : "#2b3a7a", "#c4ecff", dayness));
+    } else {
+      gr.addColorStop(0, sk[0]);
+      gr.addColorStop(1, sk[1]);
+    }
     ctx.fillStyle = gr;
     ctx.fillRect(0, 0, Wp, Hp);
-    if (w.sky === "night") {
+    if (cyc) {
+      const orb = (a, col, inner) => {
+        const ox = (W * 0.5 - Math.cos(2 * Math.PI * a) * W * 0.46) * c, oy = (H * 0.8 - Math.sin(2 * Math.PI * a) * H * 0.72) * c, z = c * 1.8;
+        if (Math.sin(2 * Math.PI * a) < -0.1) return;
+        ctx.fillStyle = col;
+        ctx.fillRect(ox - z / 2, oy - z / 2, z, z);
+        ctx.fillStyle = inner;
+        ctx.fillRect(ox - z / 4, oy - z / 4, z / 2, z / 2);
+      };
+      orb(w.tod, "#ffe066", "#fff6c2");
+      orb(w.tod + 0.5, "#e8e4c9", "#c9c4a8");
+    }
+    if (w.sky === "night" || cyc && dayness < 0.6) {
       ctx.fillStyle = "#fff";
       for (let i = 0; i < 44; i++) {
         const z = Math.max(2, c * 0.12) * (i % 3 ? 1 : 1.7);
-        ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(time / 700 + i * 1.7));
+        ctx.globalAlpha = (0.35 + 0.65 * Math.abs(Math.sin(time / 700 + i * 1.7))) * (cyc ? 1 - dayness / 0.6 : 1);
         ctx.fillRect((i * 97 % W + i * 0.37 % 1) * c, (i * 53 % 10 + i * 0.71 % 1) * c, z, z);
       }
       ctx.globalAlpha = 1;
@@ -816,6 +869,34 @@ var __spreadValues = (a, b) => {
       if (t) block(ctx, t, x, y, c, time);
     }
     w.spr.forEach((s) => drawSprite(ctx, s, c, time));
+    if (w.ents) w.ents.forEach((e) => drawSprite(ctx, e.s, c, time));
+    if (w.mine && w.mine.p > 0) {
+      const m = w.mine, X = m.x * c, Y = m.y * c, segs = [[0.5, 0.5, 0.2, 0.15], [0.5, 0.5, 0.85, 0.3], [0.5, 0.5, 0.35, 0.9], [0.2, 0.15, 0.05, 0.4], [0.85, 0.3, 0.95, 0.7], [0.35, 0.9, 0.7, 0.75], [0.5, 0.5, 0.75, 0.95], [0.05, 0.4, 0.3, 0.6], [0.85, 0.3, 0.6, 0.05], [0.7, 0.75, 0.95, 0.95]];
+      ctx.fillStyle = "rgba(0,0,0," + m.p * 0.3 + ")";
+      ctx.fillRect(X, Y, c, c);
+      ctx.strokeStyle = "rgba(20,15,10,.85)";
+      ctx.lineWidth = Math.max(1.5, c * 0.08);
+      ctx.beginPath();
+      segs.slice(0, Math.ceil(m.p * segs.length)).forEach((sg) => {
+        ctx.moveTo(X + sg[0] * c, Y + sg[1] * c);
+        ctx.lineTo(X + sg[2] * c, Y + sg[3] * c);
+      });
+      ctx.stroke();
+    }
+    if (cyc && dayness < 1) {
+      ctx.fillStyle = "rgba(6,10,36," + (1 - dayness) * 0.5 + ")";
+      ctx.fillRect(0, 0, Wp, Hp);
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (w.g[y][x] !== "J") continue;
+      const g = ctx.createRadialGradient((x + 0.5) * c, (y + 0.4) * c, 0, (x + 0.5) * c, (y + 0.4) * c, c * 3.2);
+      const a = cyc ? 0.15 + (1 - dayness) * 0.4 : 0.2;
+      g.addColorStop(0, "rgba(255,190,80," + a + ")");
+      g.addColorStop(1, "rgba(255,190,80,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect((x - 3.5) * c, (y - 3.5) * c, c * 8, c * 8);
+      block(ctx, "J", x, y, c, time);
+    }
     if (live && live.tg) {
       const pu = 0.5 + 0.5 * Math.sin(time / 200);
       let first = null;
@@ -932,6 +1013,29 @@ var __spreadValues = (a, b) => {
     const cols = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#ffffff"];
     for (let i = 0; i < 7; i++) burst(w, 2 + Math.random() * 20, 2 + Math.random() * 6, cols[i], 14);
   }
+  function mixc(a, b, t) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const ch = (sh) => Math.round((pa >> sh & 255) + ((pb >> sh & 255) - (pa >> sh & 255)) * t);
+    return "rgb(" + ch(16) + "," + ch(8) + "," + ch(0) + ")";
+  }
+  function crunch() {
+    if (!sound) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      const len = Math.floor(AC.sampleRate * 0.12), buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+      const src = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.value = 1400;
+      g.gain.value = 0.25;
+      src.buffer = buf;
+      src.connect(f).connect(g).connect(AC.destination);
+      src.start();
+    } catch (e) {
+    }
+  }
+  let talking = 0, talkUntil = 0;
   let sound = true, AC = null;
   function blip(f = 520) {
     if (!sound) return;
@@ -954,10 +1058,18 @@ var __spreadValues = (a, b) => {
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(txt.replace(/LORD/g, "Lord").replace(/[“”]/g, ""));
-      u.rate = 0.88;
-      u.pitch = 1.1;
-      const vs = speechSynthesis.getVoices(), v = vs.find((v2) => /^en/i.test(v2.lang) && /female|samantha|karen|google us/i.test(v2.name)) || vs.find((v2) => /^en/i.test(v2.lang));
+      u.rate = 0.95;
+      u.pitch = 1.75;
+      const vs = speechSynthesis.getVoices(), v = vs.find((v2) => /^en/i.test(v2.lang) && /child|kid|junior|ivy|justin|samantha|google us/i.test(v2.name)) || vs.find((v2) => /^en/i.test(v2.lang));
       if (v) u.voice = v;
+      talkUntil = performance.now() + txt.length * 70;
+      u.onstart = () => {
+        talking = 1;
+      };
+      u.onend = () => {
+        talking = 0;
+        talkUntil = 0;
+      };
       speechSynthesis.speak(u);
     } catch (e) {
     }
@@ -992,11 +1104,11 @@ var __spreadValues = (a, b) => {
     cv._c = c;
   }
   const statics = [];
-  const ro = new ResizeObserver((es) => es.forEach((e) => {
+  const ro = new ResizeObserver((es) => requestAnimationFrame(() => es.forEach((e) => {
     const cv = e.target;
     fit(cv);
     if (cv._w) draw(cv, cv._w, 0, null);
-  }));
+  })));
   function renderGems() {
     $("gems").innerHTML = STORIES.map((s) => '<span class="gem'.concat(gems.includes(s.id) ? " on" : "", '" style="--g:').concat(s.gem, '" title="').concat(s.title, '"></span>')).join("");
     $("gcount").textContent = "".concat(gems.length, " of ").concat(STORIES.length);
@@ -1059,8 +1171,13 @@ var __spreadValues = (a, b) => {
     hint();
     speak(s.say);
   }
+  function xp(frac) {
+    $("xpf").style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
+    $("lvl").textContent = gems.length;
+  }
   function hint() {
     const n = cur.tg.length, dn = cur.tg.filter((t) => t.d).length;
+    xp((cur.k + (n ? dn / n : 0.5)) / story().steps.length);
     $("hint").textContent = !n ? "Tap Next when you are ready." : dn < n ? cur.tg[0].t === void 0 ? "Tap the glowing circle!" : "Tap the glowing blocks! ".concat(dn, " of ").concat(n) : "Great job! Tap Next.";
   }
   function tap(e) {
@@ -1085,7 +1202,8 @@ var __spreadValues = (a, b) => {
       burst(w, best.x, best.y, BC[best.t] || BC[was] || "#fff");
     } else burst(w, best.x, best.y, "#ffe066");
     const dn = cur.tg.filter((t) => t.d).length;
-    blip(420 + dn * 70);
+    if (best.t === "" || best.t === "W") crunch();
+    else blip(420 + dn * 70);
     hint();
     if (dn === cur.tg.length) {
       const s = story().steps[cur.k];
@@ -1119,6 +1237,9 @@ var __spreadValues = (a, b) => {
     }
     renderGems();
     party(cur.w);
+    xp(1);
+    toast("Adventure complete!", st.title, st.gem);
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => blip(f), i * 110));
     const nxt = STORIES.findIndex((s) => !gems.includes(s.id));
     $("stage").hidden = true;
     $("fin").hidden = false;
@@ -1128,13 +1249,54 @@ var __spreadValues = (a, b) => {
     $("fn").onclick = () => nxt >= 0 ? openStory(nxt, 0) : goHome();
     speak("Great job, Zach! You found a gem! Let's say the Bible verse together. ".concat(st.verse));
   }
+  let toastT = 0;
+  function toast(t1, t2, col) {
+    const el = $("toast");
+    el.innerHTML = '<i class="gem" style="--g:' + col + '"></i><div><b></b><em></em></div>';
+    el.querySelector("b").textContent = t1;
+    el.querySelector("em").textContent = t2;
+    el.hidden = false;
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "";
+    clearTimeout(toastT);
+    toastT = setTimeout(() => {
+      el.hidden = true;
+    }, 3800);
+  }
+  const FACE = ["................", "...hhhhhhhhhh...", "..hhhhhhhhhhhh..", "..hhhhhhhhhhhh..", "..hsssssssssshh.", "..ssssssssssss..", "..sswwsssswwss..", "..sswesssswess..", "..ssssssssssss..", "..spssssssspss..", "..ssssssssssss..", "...ssssssssss...", "....ssssssss....", ".....rrrrrr.....", "...rrrrrrrrrr...", "..rrrrrrrrrrrr.."];
+  function drawKid(time) {
+    const cv = $("kid");
+    if (!cv) return;
+    const ctx = cv.getContext("2d"), z = 4;
+    const talk = (talking || performance.now() < talkUntil) && Math.floor(time / 140) % 2 === 0;
+    const blink = time % 3200 < 140;
+    const pal = { h: "#6d4c41", s: "#f1c27d", w: "#fff", e: "#2b1d0e", p: "#f48fb1", r: "#43a047" };
+    ctx.fillStyle = "#ffe9a8";
+    ctx.fillRect(0, 0, 64, 64);
+    FACE.forEach((row, y) => {
+      for (let x = 0; x < 16; x++) {
+        let ch = row[x];
+        if (ch === ".") continue;
+        if (blink && (ch === "w" || ch === "e")) ch = "s";
+        ctx.fillStyle = pal[ch];
+        ctx.fillRect(x * z, y * z, z, z);
+      }
+    });
+    ctx.fillStyle = "#7b2e1e";
+    if (talk) ctx.fillRect(6 * z, 10 * z, 4 * z, 2 * z);
+    else ctx.fillRect(6 * z, 10 * z, 4 * z, z);
+  }
   function goHome() {
     cur = null;
     show("home");
     renderGems();
   }
-  const PAL = [["G", "Grass"], ["D", "Dirt"], ["S", "Stone"], ["T", "Wood"], ["P", "Planks"], ["L", "Leaves"], ["W", "Water"], ["Y", "Sand"], ["X", "Gold"], ["C", "Cloud"], ["R", "Red"], ["A", "Blue"], ["Z", "Flower"], ["", "Eraser"]];
-  let bw = null, brush = "G", painting = false;
+  const PAL = [["M", "Pickaxe"], ["G", "Grass"], ["D", "Dirt"], ["S", "Stone"], ["T", "Wood"], ["P", "Planks"], ["L", "Leaves"], ["Y", "Sand"], ["J", "Torch"], ["X", "Gold"], ["W", "Water"], ["C", "Cloud"], ["R", "Red"], ["A", "Blue"], ["Z", "Flower"]];
+  const SOFT = { "": 1, W: 1, w: 1, Z: 1, J: 1, F: 1 };
+  const HARD = { S: 0.9, X: 1, B: 0.8, K: 0.8, T: 0.6, P: 0.55, W: 0.12, w: 0.12, Z: 0.1, J: 0.1, C: 0.25, L: 0.2 };
+  let bw = null, brush = "M", held = false, PL = null;
+  const keys = {};
   function buildPreview() {
     const w = newWorld();
     const g = load("zachcraft-build", null);
@@ -1142,37 +1304,195 @@ var __spreadValues = (a, b) => {
     else ground(w, 12);
     return w;
   }
+  function solid(x, y) {
+    if (x < 0 || x >= W || y >= H) return true;
+    if (y < 0) return false;
+    return !SOFT[bw.g[y][x]];
+  }
+  function hitbox(x, y, w, h) {
+    for (let cy = Math.floor(y); cy <= Math.floor(y + h - 1e-3); cy++) for (let cx = Math.floor(x); cx <= Math.floor(x + w - 1e-3); cx++) if (solid(cx, cy)) return true;
+    return false;
+  }
+  function mkEnt(kind, x) {
+    let s, w, h, ox, oy;
+    if (kind === "kid") {
+      s = { k: "person", sc: 0.75, r: "#ff7043", h: "#6d4c41", b: "#5d4037" };
+      w = 1.1; h = 2.9; ox = 0.2; oy = 0.1;
+    } else if (kind === "sheep") {
+      s = { k: "animal", c: "#f5f5f5", hd: "#555" };
+      w = 1.8; h = 1.45; ox = 0.1; oy = 0.05;
+    } else {
+      s = { k: "chick", sc: 0.75 };
+      w = 1.1; h = 1.05; ox = 0.2; oy = 0.075;
+    }
+    let y = 0;
+    while (y < H && !solid(Math.floor(x + w / 2), y)) y++;
+    const e = { kind, x, y: Math.max(0, y - h - 0.01), w, h, ox, oy, vx: 0, vy: 0, on: false, s, t: 0, dir: 0 };
+    s.x = e.x - ox; s.y = e.y - oy;
+    return e;
+  }
+  function setupBuild(w) {
+    w.tod = 0.15;
+    w.mine = null;
+    const prev = bw;
+    bw = w;
+    w.ents = [mkEnt("kid", 3), mkEnt("sheep", 12), mkEnt("sheep", 17), mkEnt("chick", 8)];
+    PL = w.ents[0];
+    if (prev && prev !== w) bw = w;
+  }
+  function phys(e, dt) {
+    const cx = Math.floor(e.x + e.w / 2), cy = Math.floor(e.y + e.h * 0.6);
+    const wet = cy >= 0 && cy < H && cx >= 0 && cx < W && (bw.g[cy][cx] === "W" || bw.g[cy][cx] === "w");
+    if (hitbox(e.x, e.y, e.w, e.h)) e.y -= 1;
+    e.vy += (wet ? 8 : 32) * dt;
+    if (e.vy > (wet ? 3 : 18)) e.vy = wet ? 3 : 18;
+    const nx = Math.max(0, Math.min(W - e.w, e.x + e.vx * dt));
+    if (!hitbox(nx, e.y, e.w, e.h)) e.x = nx;
+    else if (e.on && !hitbox(nx, e.y - 1.01, e.w, e.h)) {
+      e.x = nx;
+      e.y -= 1.01;
+    } else e.bump = 1;
+    const ny = e.y + e.vy * dt;
+    if (!hitbox(e.x, ny, e.w, e.h)) {
+      e.y = ny;
+      e.on = false;
+    } else {
+      if (e.vy > 0) {
+        e.y = Math.floor(ny + e.h) - e.h;
+        e.on = true;
+      } else e.y = Math.floor(ny) + 1;
+      e.vy = 0;
+    }
+    e.wet = wet;
+    e.s.x = e.x - e.ox;
+    e.s.y = e.y - e.oy;
+    e.s.mv = Math.abs(e.vx) > 0.1 && e.on ? 1 : 0;
+    if (e.vx < -0.1) e.s.flip = e.kind !== "kid";
+    else if (e.vx > 0.1) e.s.flip = false;
+    if (e.kind === "kid" && e.vx < -0.1) e.s.flip = true;
+  }
+  function stepBuild(dt) {
+    const w = bw;
+    w.tod = (w.tod + dt / 150) % 1;
+    PL.vx = ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * 5;
+    if (keys.j && (PL.on || PL.wet)) PL.vy = PL.wet ? -5 : -12.5;
+    w.ents.forEach((e) => {
+      if (e.kind !== "kid") {
+        e.t -= dt;
+        if (e.t <= 0) {
+          e.dir = [-1, 0, 1, 1, -1][Math.floor(Math.random() * 5)];
+          e.t = 1 + Math.random() * 2.5;
+        }
+        if (e.bump && e.on) {
+          e.dir = -e.dir;
+        }
+        e.bump = 0;
+        e.vx = e.dir * (e.kind === "chick" ? 1.8 : 1.2);
+        if (e.x <= 0.01 || e.x >= W - e.w - 0.01) e.dir = e.x <= 0.01 ? 1 : -1;
+      }
+      phys(e, dt);
+    });
+    const m = w.mine;
+    if (m && held) {
+      const t = w.g[m.y][m.x];
+      if (!t) w.mine = null;
+      else {
+        m.p += dt / (HARD[t] || 0.45);
+        m.tick = (m.tick || 0) + dt;
+        if (m.tick > 0.16) {
+          m.tick = 0;
+          blip(140 + Math.random() * 40);
+        }
+        if (m.p >= 1) {
+          w.g[m.y][m.x] = "";
+          burst(w, m.x, m.y, BC[t] || "#fff", 14);
+          crunch();
+          save("zachcraft-build", w.g);
+          w.mine = null;
+        }
+      }
+    }
+    const night = Math.sin(2 * Math.PI * w.tod) < 0;
+    const lbl = night ? "Make day" : "Make night";
+    if ($("dn").textContent !== lbl) $("dn").textContent = lbl;
+  }
   function openBuild() {
-    bw = bw || buildPreview();
+    if (!bw || !bw.ents) setupBuild(buildPreview());
     show("build");
   }
-  function paint(e) {
-    const cv = $("bcv"), r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W), y = Math.floor((e.clientY - r.top) / r.height * H);
-    if (x < 0 || y < 0 || x >= W || y >= H || bw.g[y][x] === brush) return;
+  function cellAt(e) {
+    const r = bcv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * W, fy = (e.clientY - r.top) / r.height * H;
+    const x = Math.floor(fx), y = Math.floor(fy);
+    if (x < 0 || y < 0 || x >= W || y >= H) return null;
+    return { x, y, fx, fy };
+  }
+  function hello(e) {
+    if (e.kind === "kid") {
+      if (e.on) e.vy = -12.5;
+      blip(660);
+      return;
+    }
+    burst(bw, e.x + e.w / 2 - 0.5, e.y - 0.6, "#ff5c8a", 8);
+    if (e.kind === "chick") {
+      blip(1100);
+      setTimeout(() => blip(1250), 90);
+    } else {
+      blip(190);
+      setTimeout(() => blip(165), 140);
+    }
+    if (e.on) e.vy = -7;
+  }
+  function act(e, first) {
+    const pt = cellAt(e);
+    if (!pt) return;
+    if (first) {
+      const hitE = bw.ents.find((en) => pt.fx >= en.x && pt.fx <= en.x + en.w && pt.fy >= en.y && pt.fy <= en.y + en.h);
+      if (hitE) {
+        hello(hitE);
+        held = false;
+        return;
+      }
+    }
+    const x = pt.x, y = pt.y, t = bw.g[y][x];
+    if (brush === "M") {
+      if (!t) {
+        bw.mine = null;
+        return;
+      }
+      if (!bw.mine || bw.mine.x !== x || bw.mine.y !== y) bw.mine = { x, y, p: 0 };
+      return;
+    }
+    if (t === brush) return;
+    if (t && t !== "W" && t !== "w") return;
+    if (!SOFT[brush] && bw.ents.some((en) => x + 1 > en.x && x < en.x + en.w && y + 1 > en.y && y < en.y + en.h)) return;
     bw.g[y][x] = brush;
     burst(bw, x, y, BC[brush] || "#fff", 5);
-    blip(brush ? 600 : 300);
+    blip(560 + Math.random() * 80);
     save("zachcraft-build", bw.g);
+  }
+  function drawPick(ctx) {
+    ctx.clearRect(0, 0, 40, 40);
+    const sq = (x, y, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(x * 4, y * 4, 4, 4);
+    };
+    for (let i = 0; i < 7; i++) sq(2 + i, 8 - i + 0, "#7a5230"), sq(2 + i, 9 - i, "#5a3a1e");
+    [[3, 1], [4, 1], [5, 1], [6, 1], [7, 2], [8, 3], [8, 4], [8, 5], [9, 6], [2, 2], [1, 3]].forEach((p2) => sq(p2[0], p2[1], "#9e9e9e"));
+    [[4, 2], [5, 2], [6, 2], [7, 3], [7, 4]].forEach((p2) => sq(p2[0], p2[1], "#d0d0d0"));
+  }
+  function selectSlot(i) {
+    const btns = document.querySelectorAll("#pal button");
+    if (!btns[i]) return;
+    brush = btns[i].dataset.t;
+    btns.forEach((x) => x.setAttribute("aria-pressed", x === btns[i]));
   }
   function renderPal() {
     $("pal").innerHTML = PAL.map(([t, n]) => '<button data-t="'.concat(t, '" aria-pressed="').concat(t === brush, '"><canvas width="40" height="40"></canvas>').concat(n, "</button>")).join("");
-    document.querySelectorAll("#pal button").forEach((b) => {
+    document.querySelectorAll("#pal button").forEach((b, i) => {
       const t = b.dataset.t, ctx = b.querySelector("canvas").getContext("2d");
-      if (t) block(ctx, t, 0, 0, 40, 0);
-      else {
-        ctx.strokeStyle = "#e53935";
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(8, 8);
-        ctx.lineTo(32, 32);
-        ctx.moveTo(32, 8);
-        ctx.lineTo(8, 32);
-        ctx.stroke();
-      }
-      b.onclick = () => {
-        brush = t;
-        document.querySelectorAll("#pal button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-      };
+      if (t === "M") drawPick(ctx);
+      else block(ctx, t, 0, 0, 40, 0);
+      b.onclick = () => selectSlot(i);
     });
   }
   $("cv").addEventListener("pointerdown", tap);
@@ -1192,24 +1512,64 @@ var __spreadValues = (a, b) => {
   };
   const bcv = $("bcv");
   bcv.addEventListener("pointerdown", (e) => {
-    painting = true;
+    held = true;
     try {
       bcv.setPointerCapture(e.pointerId);
     } catch (_) {
     }
-    paint(e);
+    act(e, true);
   });
   bcv.addEventListener("pointermove", (e) => {
-    if (painting) paint(e);
+    if (held) act(e, false);
   });
-  addEventListener("pointerup", () => {
-    painting = false;
+  const release = () => {
+    held = false;
+    if (bw) bw.mine = null;
+  };
+  addEventListener("pointerup", release);
+  addEventListener("pointercancel", release);
+  [["kl", "l"], ["kr", "r"], ["kj", "j"]].forEach(([id, k]) => {
+    const b = $(id);
+    const on = (e) => {
+      e.preventDefault();
+      keys[k] = 1;
+      b.classList.add("on");
+      try {
+        b.setPointerCapture(e.pointerId);
+      } catch (_) {
+      }
+    };
+    const off = () => {
+      keys[k] = 0;
+      b.classList.remove("on");
+    };
+    b.addEventListener("pointerdown", on);
+    b.addEventListener("pointerup", off);
+    b.addEventListener("pointercancel", off);
+    b.addEventListener("lostpointercapture", off);
+    b.addEventListener("contextmenu", (e) => e.preventDefault());
   });
+  const KEYMAP = { ArrowLeft: "l", a: "l", A: "l", ArrowRight: "r", d: "r", D: "r", ArrowUp: "j", w: "j", W: "j", " ": "j" };
+  addEventListener("keydown", (e) => {
+    if (view !== "build") return;
+    if (KEYMAP[e.key]) {
+      keys[KEYMAP[e.key]] = 1;
+      e.preventDefault();
+    } else if (/^[1-9]$/.test(e.key)) selectSlot(+e.key - 1);
+  });
+  addEventListener("keyup", (e) => {
+    if (KEYMAP[e.key]) keys[KEYMAP[e.key]] = 0;
+  });
+  $("dn").onclick = () => {
+    bw.tod = Math.sin(2 * Math.PI * bw.tod) < 0 ? 0.1 : 0.6;
+    blip(440);
+  };
   $("clear").onclick = () => {
-    bw = newWorld();
-    ground(bw, 12);
-    save("zachcraft-build", bw.g);
-    party(bw);
+    const w = newWorld();
+    ground(w, 12);
+    setupBuild(w);
+    save("zachcraft-build", w.g);
+    party(w);
     blip(700);
   };
   ro.observe($("cv"));
@@ -1223,8 +1583,10 @@ var __spreadValues = (a, b) => {
     if (view === "play" && cur) {
       upd(cur.w, dt);
       draw($("cv"), cur.w, ts, cur.fin ? null : cur);
-    } else if (view === "build" && bw) {
+      drawKid(ts);
+    } else if (view === "build" && bw && bw.ents) {
       upd(bw, dt);
+      stepBuild(dt);
       draw(bcv, bw, ts, null);
     }
     requestAnimationFrame(loop);
