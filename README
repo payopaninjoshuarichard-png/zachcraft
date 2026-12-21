@@ -1,0 +1,48 @@
+# Zachcraft
+
+A blocky, tap-to-play Bible adventure game for young kids (made for Zach, age 5).
+Each story is read aloud. Kids tap glowing blocks to build the story, then earn a gem and hear a memory verse (ESV).
+
+Stories: Baby Jesus Is Born, God Made Everything, Noah's Big Boat, David and the Giant, Jonah and the Big Fish, Jesus Calms the Storm.
+
+A child narrator, Sam, reads every page aloud. Kids fill an experience bar and get an "Adventure complete!" pop-up.
+
+Explore mode: walk and jump, dig with a pickaxe, build with 14 blocks including torches, meet sheep and a chicken, and watch day turn to night.
+
+Live site: https://zachcraft.pages.dev
+
+Status: **alpha**.
+
+## Run it
+
+It is one file with no build step. Open `index.html` in any modern browser.
+
+To host it yourself, upload `index.html` to any static host (GitHub Pages, Cloudflare Pages, Netlify), then point your domain (e.g. zachcraft.com) at it.
+
+## Alpha test on iPhone / iPad
+
+1. Open the link in **Safari**.
+2. Tap Share, then **Add to Home Screen**, so it opens like an app.
+3. Turn the **silent switch off** and raise the volume. iOS mutes the tap sounds in silent mode.
+4. Check each story:
+   - The voice reads each page.
+   - The glowing blocks respond to a finger tap.
+   - **Next** turns on when all blocks are tapped.
+   - A gem appears at the end.
+5. In Build mode, check that dragging places blocks without scrolling the page.
+6. Close and reopen the app, then check that the gems and the build are still there.
+
+If something breaks, write down:
+- the device and iOS version
+- the story and the step number
+- what happened
+
+## Notes
+
+- The art is original pixel art. It is inspired by block-building games but uses no Minecraft assets or characters.
+- Progress is saved in the browser (localStorage) on each device only.
+- Read-aloud uses the device's built-in voice (Web Speech API).
+
+## License
+
+MIT. See LICENSE.
